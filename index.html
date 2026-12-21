@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mi entreno de hoy</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Entreno">
+<meta name="theme-color" content="#1638c9">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="description" content="Página móvil que muestra la sesión de entrenamiento del día de un plan de medias maratones, con ritmo, kilómetros, rutina de fuerza y pautas de alimentación. Se marca la sesión como hecha y queda guardada en el dispositivo. Parecido a una app de entrenamiento o un diario de running.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f4ef,#0f1216);--card:light-dark(#ffffff,#181c22);--ink:light-dark(#16181c,#eef0f3);--mute:light-dark(#5d636c,#9aa2ad);--line:light-dark(#e4e1da,#2a3038);--blue:light-dark(#1638c9,#7f98ff);--hero:light-dark(#1638c9,#16224f);--acc:#ff5a1f;--ok:light-dark(#0f8a4f,#4fd18e);--soft:light-dark(#eef1fd,#1d2440)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3,.big{font-family:"Barlow Condensed",Inter,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{max-width:640px;margin:0 auto;padding:0 16px 32px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--hero);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 16px 64px}
+header .in{max-width:640px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.nav{display:flex;gap:6px}
+.nav button{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:20px}
+.nav button.today{width:auto;padding:0 14px;border-radius:22px;font-size:14px;font-weight:600}
+#fecha{font-size:15px;opacity:.85;margin:0}
+#dia{font-size:44px;font-weight:800;margin-top:4px;text-transform:capitalize}
+#cuenta{margin-top:10px;font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#cuenta b{background:var(--acc);color:#fff;border-radius:6px;padding:2px 8px;font-weight:600}
+</style>
+<header><div class="in">
+  <div class="top">
+    <p id="fecha">Cargando tu plan…</p>
+    <div class="nav">
+      <button id="prev" aria-label="Día anterior">‹</button>
+      <button id="hoy" class="today">Hoy</button>
+      <button id="next" aria-label="Día siguiente">›</button>
+    </div>
+  </div>
+  <h1 id="dia">Hoy</h1>
+  <div id="cuenta"></div>
+</div></header>
+
+<style>
+.ses{background:var(--card);border-radius:18px;margin-top:-44px;padding:20px;box-shadow:0 10px 30px rgba(10,20,60,.12);position:relative}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:20px;background:var(--soft);color:var(--blue)}
+.tag.race{background:var(--acc);color:#fff}.tag.rest{background:var(--line);color:var(--mute)}
+#titulo{font-size:32px;font-weight:700;margin:12px 0 4px}
+.stats{display:flex;gap:24px;margin:14px 0 4px;flex-wrap:wrap}
+.stats div{display:flex;flex-direction:column}
+.stats .big{font-size:40px;font-weight:800;color:var(--blue)}
+.stats span{font-size:13px;color:var(--mute)}
+#nota{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--soft);font-size:15px}
+#nota:empty{display:none}
+#done{margin-top:18px;width:100%;min-height:58px;border-radius:14px;border:2px solid var(--ink);background:transparent;font-size:18px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;transition:background .15s}
+#done.on{background:var(--ok);border-color:var(--ok);color:#fff}
+#done:disabled{opacity:.55;cursor:default}
+#msg{font-size:14px;color:var(--mute);margin:8px 2px 0;min-height:1.4em}
+#msg.err{color:#d23b2c}
+</style>
+<main>
+<section class="ses" aria-live="polite">
+  <span id="tipo" class="tag">—</span>
+  <h2 id="titulo">Conectando con tu hoja…</h2>
+  <div class="stats" id="stats"></div>
+  <p id="nota"></p>
+  <button id="done" disabled><span id="doneIco">○</span><span id="doneTxt">Marcar como hecho</span></button>
+  <p id="msg"></p>
+</section>
+
+<style>
+.blk{margin-top:22px}
+.blk h3{font-size:24px;font-weight:700;margin-bottom:10px}
+.card{background:var(--card);border-radius:16px;padding:6px 16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row b{font-weight:600}.row em{font-style:normal;color:var(--blue);font-weight:600;text-align:right}
+.row small{grid-column:1/-1;color:var(--mute);font-size:14px}
+.grid3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpi{background:var(--card);border-radius:16px;padding:14px 16px}
+.kpi .big{font-size:30px;font-weight:800}
+.kpi span{display:block;font-size:13px;color:var(--mute)}
+.kpi.wide{grid-column:1/-1}
+.hidden{display:none}
+</style>
+<section class="blk hidden" id="fuerzaBlk">
+  <h3 id="fuerzaT">Fuerza</h3>
+  <div class="card" id="fuerza"></div>
+</section>
+
+<section class="blk hidden" id="comidaBlk">
+  <h3>Alimentación de hoy</h3>
+  <div class="grid3" id="comida"></div>
+  <div class="card hidden" id="proto" style="margin-top:10px"></div>
+</section>
+
+<style>
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wd{border:0;border-radius:12px;background:var(--card);padding:8px 2px;min-height:64px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mute)}
+.wd strong{font-size:17px;color:var(--ink);font-family:"Barlow Condensed",sans-serif}
+.wd i{font-style:normal;font-size:12px;height:16px}
+.wd.sel{outline:2px solid var(--blue)}
+.wd.ok i{color:var(--ok)}
+.wd.race{background:var(--acc)}.wd.race,.wd.race strong{color:#fff}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:8px}
+.bar div{height:100%;background:var(--blue);width:0;transition:width .3s}
+footer{margin-top:26px;font-size:13px;color:var(--mute);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+footer button{border:1px solid var(--line);background:var(--card);border-radius:22px;min-height:44px;padding:0 16px}
+footer a{color:var(--blue)}
+</style>
+<section class="blk">
+  <h3 id="semT">Semana</h3>
+  <div class="week" id="week"></div>
+  <div class="grid3" style="margin-top:10px">
+    <div class="kpi"><div class="big" id="kmSem">—</div><span>km esta semana</span><div class="bar"><div id="barSem"></div></div></div>
+    <div class="kpi"><div class="big" id="kmTot">—</div><span>km en todo el plan</span><div class="bar"><div id="barTot"></div></div></div>
+  </div>
+</section>
+
+<footer>
+  <span id="sync">Lo que marques se guarda en este dispositivo.</span>
+  <button id="refresh">Copiar lo marcado</button>
+</footer>
+</main>
+
+<script>
+{
+const DATA = {"Plan": {"1": ["Semana", "Fecha", "Día", "Sesión", "Km", "Ritmo (min/km)", "Hecho", "Notas"], "2": [1, "2026-12-21", "Lunes", "Barre (50') · 14:15", null, "Suave–moderado · sin fallo en piernas", false, "Tras la tirada larga: barre sin llevar las piernas al fallo."], "3": [1, "2026-12-22", "Martes", "Rodaje suave → Fuerza A (30')", 4, "6:45–7:15", false, "Si aún no aguantas seguido: 4' corriendo + 1' andando. Fuerza: ver pestaña Gimnasio."], "4": [1, "2026-12-23", "Miércoles", "Pilates reformer (50') · 14:30", null, "Suave · core y movilidad", false], "5": [1, "2026-12-24", "Jueves", "Rodaje suave + 4 rectas de 80 m → Fuerza B (20')", 4, "6:45–7:15", false], "6": [1, "2026-12-25", "Viernes", "Descanso total", null, "—", false], "7": [1, "2026-12-26", "Sábado", "Rodaje muy suave", 3, "7:00–7:30", false], "8": [1, "2026-12-27", "Domingo", "Tirada larga suave", 5, "6:45–7:15", false, "Semana de adaptación: lo importante es completar, no el ritmo."], "9": [2, "2026-12-28", "Lunes", "Barre (50') · 14:15", null, "Suave–moderado · sin fallo en piernas", false], "10": [2, "2026-12-29", "Martes", "Calentar 2 km + 6×1' rápido (rec. 1' trote) + enfriar → Fuerza A (30')", 5, "Series a ~5:00", false], "11": [2, "2026-12-30", "Miércoles", "Pilates reformer (50') · 14:30", null, "Suave · core y movilidad", false], "12": [2, "2026-12-31", "Jueves", "Rodaje suave → Fuerza B (20')", 5, "6:45–7:15", false], "13": [2, "2027-01-01", "Viernes", "Descanso total", null, "—", false], "14": [2, "2027-01-02", "Sábado", "Rodaje muy suave", 3, "7:00–7:30", false], "15": [2, "2027-01-03", "Domingo", "Tirada larga suave", 7, "6:45–7:15", false], "16": [3, "2027-01-04", "Lunes", "Barre (50') · 14:15", null, "Suave–moderado · sin fallo en piernas", false], "17": [3, "2027-01-05", "Martes", "Calentar 2 km + 5×2' a ritmo umbral (rec. 1'30\") + enfriar → Fuerza A (30')", 6, "Series a 5:25", false], "18": [3, "2027-01-06", "Miércoles", "Pilates reformer (50') · 14:30", null, "Suave · core y movilidad", false, "Reyes: si no hay clase, descansa."], "19": [3, "2027-01-07", "Jueves", "Rodaje suave + 4 rectas → Fuerza B (20')", 5, "6:45–7:15", false], "20": [3, "2027-01-08", "Viernes", "Descanso total", null, "—", false], "21": [3, "2027-01-09", "Sábado", "Rodaje muy suave", 4, "7:00–7:30", false], "22": [3, "2027-01-10", "Domingo", "Tirada larga suave", 9, "6:45–7:15", false], "23": [4, "2027-01-11", "Lunes", "Barre suave (50') · 14:15", null, "Suave", false, "Semana de descarga: menos volumen para asimilar."], "24": [4, "2027-01-12", "Martes", "Calentar 2 km + 3×1 km a ritmo carrera (rec. 2') + enfriar → Fuerza A mant. (20')", 6, "Series a 5:40", false], "25": [4, "2027-01-13", "Miércoles", "Pilates reformer suave (45') · 14:30", null, "Suave · movilidad", false], "26": [4, "2027-01-14", "Jueves", "Rodaje suave → Fuerza B (20')", 5, "6:45–7:15", false], "27": [4, "2027-01-15", "Viernes", "Descanso total", null, "—", false], "28": [4, "2027-01-16", "Sábado", "Rodaje muy suave + 4 rectas", 3, "7:00–7:30", false], "29": [4, "2027-01-17", "Domingo", "TEST 5 km: calentar 2 km + 5 km a tope + enfriar 1 km", 8, "Máximo sostenible", false, "Anota el tiempo. \u003c26:30 → sub-2 realista; 26:30–28:00 → apunta a 2:05–2:10; >28:00 → objetivo terminar cómoda."], "30": [5, "2027-01-18", "Lunes", "Barre (50') · 14:15", null, "Suave–moderado · sin fallo en piernas", false], "31": [5, "2027-01-19", "Martes", "Calentar 2 km + 5×1 km (rec. 2' trote) + enfriar → Fuerza A (30')", 8, "Series a 5:10", false], "32": [5, "2027-01-20", "Miércoles", "Pilates reformer (50') · 14:30", null, "Suave · core y movilidad", false], "33": [5, "2027-01-21", "Jueves", "Calentar 1,5 km + 2×2 km a ritmo carrera (rec. 2') + enfriar → Fuerza B (20')", 7, "Bloques a 5:40", false], "34": [5, "2027-01-22", "Viernes", "Descanso total", null, "—", false], "35": [5, "2027-01-23", "Sábado", "Rodaje muy suave", 4, "7:00–7:30", false], "36": [5, "2027-01-24", "Domingo", "Tirada larga suave", 12, "6:45–7:15", false, "Prueba aquí el gel/bebida que usarás en carrera."], "37": [6, "2027-01-25", "Lunes", "Barre (50') · 14:15", null, "Suave–moderado · sin fallo en piernas", false], "38": [6, "2027-01-26", "Martes", "Calentar 2 km + 6×1 km (rec. 1'30\") + enfriar → Fuerza A (30')", 9, "Series a 5:10", false], "39": [6, "2027-01-27", "Miércoles", "Pilates reformer (50') · 14:30", null, "Suave · core y movilidad", false], "40": [6, "2027-01-28", "Jueves", "Calentar 1,5 km + 4 km tempo + enfriar → Fuerza B (20')", 7, "Tempo a 5:25–5:30", false], "41": [6, "2027-01-29", "Viernes", "Descanso total", null, "—", false], "42": [6, "2027-01-30", "Sábado", "Rodaje muy suave", 4, "7:00–7:30", false], "43": [6, "2027-01-31", "Domingo", "Tirada larga: últimos 3 km a ritmo carrera", 14, "6:45–7:15 → 5:40", false], "44": [7, "2027-02-01", "Lunes", "Barre (50') · 14:15", null, "Suave–moderado · sin fallo en piernas", false], "45": [7, "2027-02-02", "Martes", "Calentar 2 km + 3×2 km (rec. 2') + enfriar → Fuerza A mant. (20')", 9, "Series a 5:20–5:25", false], "46": [7, "2027-02-03", "Miércoles", "Pilates reformer (50') · 14:30", null, "Suave · core y movilidad", false], "47": [7, "2027-02-04", "Jueves", "Calentar 1,5 km + 5 km a ritmo carrera + enfriar → Fuerza B (20')", 8, "5:40", false], "48": [7, "2027-02-05", "Viernes", "Descanso total", null, "—", false], "49": [7, "2027-02-06", "Sábado", "Rodaje muy suave", 4, "7:00–7:30", false], "50": [7, "2027-02-07", "Domingo", "Tirada larga: últimos 3 km a ritmo carrera", 18, "6:45–7:15 → 5:40", false, "Tirada más larga antes de Barcelona. Ensayo general de ropa, zapatillas, desayuno y geles."], "51": [8, "2027-02-08", "Lunes", "Barre suave (50') · 14:15", null, "Suave", false, "Puesta a punto: baja el volumen, mantén algo de ritmo."], "52": [8, "2027-02-09", "Martes", "Calentar 2 km + 3×1 km a ritmo carrera (rec. 2') + enfriar → Fuerza B ligera (15')", 6, "Series a 5:40", false], "53": [8, "2027-02-10", "Miércoles", "Pilates reformer suave (45') · 14:30", null, "Suave · movilidad", false], "54": [8, "2027-02-11", "Jueves", "Rodaje suave + 4 rectas", 5, "6:45–7:15", false], "55": [8, "2027-02-12", "Viernes", "Descanso total", null, "—", false, "Recoge el dorsal (feria vie/sáb). Empieza la carga de hidratos (pestaña Alimentación)."], "56": [8, "2027-02-13", "Sábado", "Activación: 20' muy suave + 3 rectas", 3, "7:00–7:30", false, "Día de carga de hidratos. Cena pronto y conocida."], "57": [8, "2027-02-14", "Domingo", "MEDIA MARATÓN DE BARCELONA (salida 8:30)", 21.1, "5:40 → 2:00:00", false, "Primeros 3 km a 5:45–5:50, luego 5:40. Nada nuevo el día de carrera."], "58": [9, "2027-02-15", "Lunes", "Descanso total", null, "—", false, "Día después de Barcelona."], "59": [9, "2027-02-16", "Martes", "Rodaje muy suave", 4, "7:00–7:30", false, "Solo si no hay molestias; si las hay, descansa."], "60": [9, "2027-02-17", "Miércoles", "Pilates reformer suave (45') · 14:30", null, "Suave · movilidad", false], "61": [9, "2027-02-18", "Jueves", "Rodaje suave + 4 rectas → Fuerza B (20')", 5, "6:45–7:15", false], "62": [9, "2027-02-19", "Viernes", "Descanso total", null, "—", false], "63": [9, "2027-02-20", "Sábado", "Descanso total", null, "—", false], "64": [9, "2027-02-21", "Domingo", "Tirada suave", 8, "6:45–7:15", false, "Semana de recuperación. Revisa tu tiempo de Barcelona y ajusta los ritmos del bloque de Madrid."], "65": [10, "2027-02-22", "Lunes", "Barre (50') · 14:15", null, "Suave–moderado · sin fallo en piernas", false, "Empieza el bloque de Madrid."], "66": [10, "2027-02-23", "Martes", "Calentar 2 km + 5×1 km (rec. 2' trote) + enfriar → Fuerza A (30')", 8, "Series a 5:10", false], "67": [10, "2027-02-24", "Miércoles", "Pilates reformer (50') · 14:30", null, "Suave · core y movilidad", false], "68": [10, "2027-02-25", "Jueves", "Calentar 1,5 km + 3 km a ritmo carrera + enfriar → Fuerza B (20')", 7, "5:40", false], "69": [10, "2027-02-26", "Viernes", "Descanso total", null, "—", false], "70": [10, "2027-02-27", "Sábado", "Rodaje muy suave", 4, "7:00–7:30", false], "71": [10, "2027-02-28", "Domingo", "Tirada larga suave", 12, "6:45–7:15", false], "72": [11, "2027-03-01", "Lunes", "Barre (50') · 14:15", null, "Suave–moderado · sin fallo en piernas", false], "73": [11, "2027-03-02", "Martes", "Calentar 2 km + 8×45\" en cuesta (bajada trotando) + 3 km suave → Fuerza A (30')", 9, "Cuestas fuertes, sin esprintar", false, "Madrid tiene desnivel (unos 290 m positivos): las cuestas son clave."], "74": [11, "2027-03-03", "Miércoles", "Pilates reformer (50') · 14:30", null, "Suave · core y movilidad", false], "75": [11, "2027-03-04", "Jueves", "Calentar 1,5 km + 5 km tempo + enfriar → Fuerza B (20')", 8, "Tempo a 5:25–5:30", false], "76": [11, "2027-03-05", "Viernes", "Descanso total", null, "—", false], "77": [11, "2027-03-06", "Sábado", "Rodaje muy suave", 5, "7:00–7:30", false], "78": [11, "2027-03-07", "Domingo", "Tirada larga suave", 15, "6:45–7:15", false], "79": [12, "2027-03-08", "Lunes", "Barre (50') · 14:15", null, "Suave–moderado · sin fallo en piernas", false], "80": [12, "2027-03-09", "Martes", "Calentar 2 km + 4×2 km (rec. 2') + enfriar → Fuerza A (30')", 11, "Series a 5:20", false], "81": [12, "2027-03-10", "Miércoles", "Pilates reformer (50') · 14:30", null, "Suave · core y movilidad", false], "82": [12, "2027-03-11", "Jueves", "Calentar 1,5 km + 6 km a ritmo carrera + enfriar → Fuerza B (20')", 9, "5:40", false], "83": [12, "2027-03-12", "Viernes", "Descanso total", null, "—", false], "84": [12, "2027-03-13", "Sábado", "Rodaje muy suave", 5, "7:00–7:30", false], "85": [12, "2027-03-14", "Domingo", "Tirada larga: últimos 5 km a ritmo carrera", 17, "6:45–7:15 → 5:40", false], "86": [13, "2027-03-15", "Lunes", "Barre suave (50') · 14:15", null, "Suave", false, "Semana de descarga."], "87": [13, "2027-03-16", "Martes", "Calentar 2 km + 6×60\" en cuesta + 2 km suave → Fuerza A mant. (20')", 8, "Cuestas fuertes, sin esprintar", false], "88": [13, "2027-03-17", "Miércoles", "Pilates reformer suave (45') · 14:30", null, "Suave · movilidad", false], "89": [13, "2027-03-18", "Jueves", "Rodaje suave → Fuerza B (20')", 6, "6:45–7:15", false], "90": [13, "2027-03-19", "Viernes", "Descanso total", null, "—", false], "91": [13, "2027-03-20", "Sábado", "Rodaje muy suave", 4, "7:00–7:30", false], "92": [13, "2027-03-21", "Domingo", "Calentar 2 km + 8 km a ritmo carrera + enfriar 2 km", 12, "5:40", false, "Ensayo de ritmo: si vas cómoda, bajar de 2:00 en Madrid es realista."], "93": [14, "2027-03-22", "Lunes", "Barre (50') · 14:15", null, "Suave–moderado · sin fallo en piernas", false], "94": [14, "2027-03-23", "Martes", "Calentar 2 km + 3×3 km (rec. 2'30\") + enfriar → Fuerza A (30')", 12, "Series a 5:25", false], "95": [14, "2027-03-24", "Miércoles", "Pilates reformer (50') · 14:30", null, "Suave · core y movilidad", false], "96": [14, "2027-03-25", "Jueves", "Calentar 1,5 km + 6 km tempo + enfriar → Fuerza B (20')", 9, "Tempo a 5:25–5:30", false], "97": [14, "2027-03-26", "Viernes", "Descanso total", null, "—", false], "98": [14, "2027-03-27", "Sábado", "Rodaje muy suave", 5, "7:00–7:30", false], "99": [14, "2027-03-28", "Domingo", "Tirada larga: últimos 6 km a ritmo carrera (busca cuestas)", 18, "6:45–7:15 → 5:40", false, "Semana de máximo volumen del bloque. Ensayo general de desayuno y geles."], "100": [15, "2027-03-29", "Lunes", "Barre suave (50') · 14:15", null, "Suave", false, "Puesta a punto."], "101": [15, "2027-03-30", "Martes", "Calentar 2 km + 3×1 km a ritmo carrera (rec. 2') + enfriar → Fuerza B ligera (15')", 6, "Series a 5:40", false], "102": [15, "2027-03-31", "Miércoles", "Pilates reformer suave (45') · 14:30", null, "Suave · movilidad", false], "103": [15, "2027-04-01", "Jueves", "Rodaje suave + 4 rectas", 5, "6:45–7:15", false], "104": [15, "2027-04-02", "Viernes", "Descanso total", null, "—", false, "Recoge el dorsal (feria 1–3 de abril). Empieza la carga de hidratos."], "105": [15, "2027-04-03", "Sábado", "Activación: 20' muy suave + 3 rectas", 3, "7:00–7:30", false, "Día de carga de hidratos. Cena pronto y conocida."], "106": [15, "2027-04-04", "Domingo", "MEDIO MARATÓN DE MADRID (salida 9:15)", 21.1, "5:40 → 2:00:00", false, "Recorrido con desnivel: en las subidas regula por esfuerzo, no por ritmo, y recupera en las bajadas."], "107": [16, "2027-04-05", "Lunes", "Descanso total", null, "—", false, "Día después de Madrid."], "108": [16, "2027-04-06", "Martes", "Rodaje muy suave", 5, "7:00–7:30", false, "Solo si no hay molestias."], "109": [16, "2027-04-07", "Miércoles", "Pilates reformer suave (45') · 14:30", null, "Suave · movilidad", false], "110": [16, "2027-04-08", "Jueves", "Calentar 2 km + 4×1 km a ritmo carrera (rec. 2') + enfriar → Fuerza B (20')", 7, "5:40", false], "111": [16, "2027-04-09", "Viernes", "Descanso total", null, "—", false], "112": [16, "2027-04-10", "Sábado", "Rodaje muy suave", 4, "7:00–7:30", false], "113": [16, "2027-04-11", "Domingo", "Tirada suave", 12, "6:45–7:15", false, "Solo 3 semanas entre carreras: prioriza recuperar."], "114": [17, "2027-04-12", "Lunes", "Barre (50') · 14:15", null, "Suave–moderado · sin fallo en piernas", false], "115": [17, "2027-04-13", "Martes", "Calentar 2 km + 5×1 km (rec. 2') + enfriar → Fuerza A mant. (20')", 8, "Series a 5:10", false], "116": [17, "2027-04-14", "Miércoles", "Pilates reformer (50') · 14:30", null, "Suave · core y movilidad", false], "117": [17, "2027-04-15", "Jueves", "Calentar 1,5 km + 5 km a ritmo carrera + enfriar → Fuerza B (20')", 8, "5:40", false], "118": [17, "2027-04-16", "Viernes", "Descanso total", null, "—", false], "119": [17, "2027-04-17", "Sábado", "Rodaje muy suave", 5, "7:00–7:30", false], "120": [17, "2027-04-18", "Domingo", "Tirada larga: últimos 4 km a ritmo carrera", 14, "6:45–7:15 → 5:40", false], "121": [18, "2027-04-19", "Lunes", "Barre suave (50') · 14:15", null, "Suave", false, "Puesta a punto."], "122": [18, "2027-04-20", "Martes", "Calentar 2 km + 3×1 km a ritmo carrera (rec. 2') + enfriar → Fuerza B ligera (15')", 6, "Series a 5:40", false], "123": [18, "2027-04-21", "Miércoles", "Pilates reformer suave (45') · 14:30", null, "Suave · movilidad", false], "124": [18, "2027-04-22", "Jueves", "Rodaje suave + 4 rectas", 5, "6:45–7:15", false], "125": [18, "2027-04-23", "Viernes", "Descanso total", null, "—", false, "Recoge el dorsal (IFEMA). Empieza la carga de hidratos."], "126": [18, "2027-04-24", "Sábado", "Activación: 20' muy suave + 3 rectas", 3, "7:00–7:30", false, "Día de carga de hidratos. Cena pronto y conocida."], "127": [18, "2027-04-25", "Domingo", "MEDIA MARATÓN ROCK 'N' ROLL MADRID (salida 9:00)", 21.1, "5:40 → 2:00:00", false, "Última carrera del ciclo. Después: una semana de descanso activo."]}, "Gimnasio": {"1": ["Fuerza A · piernas (martes, después de correr, 30')"], "2": ["Ejercicio", "Series × reps", "Carga", "Clave técnica"], "3": ["Sentadilla goblet (o en multipower)", "3×10", "Te sobran 2–3 reps", "Rodillas en la línea de los pies, espalda neutra"], "4": ["Peso muerto rumano con mancuernas", "3×10", "Te sobran 2–3 reps", "Cadera atrás, mancuernas pegadas a las piernas"], "5": ["Sentadilla búlgara", "3×8 por pierna", "Peso corporal → mancuernas", "La rodilla delantera no se va hacia dentro"], "6": ["Hip thrust / puente de glúteo", "3×12", "Barra o mancuerna", "Pausa de 1\" arriba"], "7": ["Gemelo de pie excéntrico", "3×15", "Sube con dos, baja con una en 3\"", "Protege Aquiles y gemelo"], "8": ["Gemelo sentado (sóleo)", "3×15", "Máquina o mancuerna", "Rodilla a 90°"], "10": ["Fuerza B · core, tren superior y estabilidad (jueves, después de correr, 20')"], "11": ["Ejercicio", "Series × reps", "Carga", "Clave técnica"], "12": ["Plancha frontal", "3×40\"", "—", "Glúteo apretado, sin hundir la zona lumbar"], "13": ["Plancha lateral", "3×30\" por lado", "—", "Cadera alta y alineada"], "14": ["Dead bug", "3×10 por lado", "Lento", "Lumbar pegada al suelo"], "15": ["Remo con mancuerna", "3×10 por brazo", "Te sobran 2–3 reps", "Lleva el codo hacia la cadera"], "16": ["Flexiones (inclinadas si hace falta)", "3×8–10", "—", "Cuerpo en bloque"], "17": ["Monster walk con banda", "3×12 pasos por lado", "Banda media", "Rodillas hacia fuera, pelvis estable"], "18": ["Equilibrio a una pierna", "3×30\" por pierna", "Ojos cerrados para progresar", "Pie activo, tobillo estable"], "20": ["Cómo varía la fuerza a lo largo del plan"], "21": ["Fase", "Semanas", "Fuerza A", "Fuerza B"], "22": ["Base", "1–3", "3×10–12, carga moderada", "Completa"], "23": ["Fuerza", "5–6, 10–12, 14", "3×6–8, más carga (te sobran 2 reps)", "Completa"], "24": ["Mantenimiento", "4, 7, 13, 17", "2×8, carga moderada (\"Fuerza A mant.\")", "Completa"], "25": ["Puesta a punto", "8, 15, 18", "Sin Fuerza A", "Ligera: 1–2 series, solo core (martes)"], "26": ["Recuperación", "9, 16", "Sin Fuerza A", "Completa (jueves)"], "28": ["Clases"], "29": ["Clase", "Cuándo", "Para qué", "Cómo"], "30": ["Barre", "Lunes 14:15", "Fuerza-resistencia y estabilidad", "Sin llegar al fallo en piernas: vienes de la tirada larga. Suave en descarga y puesta a punto"], "31": ["Pilates reformer", "Miércoles 14:30", "Core, glúteo medio, movilidad de cadera", "Intensidad media; suave en descarga, recuperación y puesta a punto"], "32": ["Natación o spinning", "Opcional", "Aeróbico sin impacto", "Si tienes molestias al correr, cambia el rodaje del sábado por 40' suaves de natación o spinning"], "33": ["Viernes", "—", "Descanso total", "Es tu día de recuperación fijo: no lo rellenes"]}, "Alimentación": {"1": ["Objetivos diarios"], "2": ["Tipo de día", "Cuándo", "Hidratos", "Proteína", "En el plato"], "3": ["Descanso", "Viernes y descansos totales", "3–4 g/kg · 210–280 g", "1,6 g/kg · ~110 g", "¼ hidratos · ¼ proteína · ½ verdura"], "4": ["Suave / clases", "Lunes, miércoles, sábado", "4–5 g/kg · 280–350 g", "1,6 g/kg · ~110 g", "⅓ hidratos · ⅓ proteína · ⅓ verdura"], "5": ["Calidad + fuerza", "Martes y jueves", "6–7 g/kg · 420–490 g", "1,8 g/kg · ~125 g", "½ hidratos · ¼ proteína · ¼ verdura"], "6": ["Tirada larga", "Domingos (≥12 km)", "7–8 g/kg · 490–560 g", "1,6 g/kg · ~110 g", "½ hidratos o más · ¼ proteína · ¼ verdura"], "7": ["Carga de hidratos", "Viernes y sábado antes de cada carrera", "8–10 g/kg · 560–700 g", "~100 g", "Hidratos en cada comida; menos fibra, grasa y verdura cruda"], "9": ["Menú tipo"], "10": ["Comida", "Día suave / clases", "Día de calidad", "Día de tirada larga"], "11": ["Desayuno", "Tostada integral con tomate, AOVE y jamón + yogur natural + fruta", "2 tostadas con tomate y huevo + yogur con avena y plátano", "2 h antes de correr: pan blanco con mermelada + plátano + café"], "12": ["Media mañana", "Fruta + puñado de frutos secos", "Bocadillo pequeño de pavo + fruta", "Al volver: tortilla francesa + pan + zumo"], "13": ["Comida", "Lentejas con verduras + ensalada + fruta", "Arroz (80 g en crudo) con pollo y verduras + pan + fruta", "Pasta (100 g en crudo) con atún y tomate + ensalada + pan"], "14": ["Merienda", "Yogur griego con fruta", "Batido de leche con plátano o tostadas con queso fresco y miel", "Bocadillo de jamón o queso + fruta"], "15": ["Cena", "Merluza al horno con patata y verduras", "Salmón con patata o quinoa y verduras", "Huevos con patata + ensalada + yogur"], "16": ["Antes de entrenar", "No hace falta nada especial", "Plátano o tostada con mermelada 60–90' antes", "Ver desayuno"], "17": ["Después de entrenar", "Siguiente comida normal", "En 1–2 h: ~70 g de hidratos + 20–30 g de proteína (batido de leche y plátano, bocadillo de pavo)", "Igual que el día de calidad, y bebe hasta orinar claro"], "19": ["Protocolo de carrera (igual para las tres)"], "20": ["Momento", "Qué hacer"], "21": ["Semana de carrera", "Nada nuevo: los mismos alimentos y geles que en las tiradas largas"], "22": ["Viernes y sábado", "Carga: 8–10 g/kg/día de hidratos (~560–700 g): arroz, pasta, pan blanco, patata, zumo, mermelada. Menos fibra y grasa"], "23": ["Cena del sábado", "Pronto y conocida: pasta o arroz con proteína magra. Sin alcohol, sin picante, sin restaurantes nuevos"], "24": ["Desayuno (3 h antes)", "1,5–2 g/kg de hidratos (~100–140 g): pan blanco con mermelada o miel + plátano + café si lo tomas siempre. 400–500 ml de agua"], "25": ["30' antes de la salida", "Sorbos de agua; un gel opcional si desayunaste muy pronto"], "26": ["Durante (~2 h)", "30–60 g de hidratos por hora: un gel hacia el km 7 y otro hacia el km 14, con agua en un avituallamiento. Bebe según sed"], "27": ["Después", "En la primera hora: hidratos + proteína (batido de leche con plátano, bocadillo). Comida completa después"], "28": ["Entre Madrid 4/04 y 25/04", "Semana 16 con alimentación de día suave y proteína alta. Nada de déficit calórico"], "30": ["Pautas generales"], "31": ["Tema", "Pauta"], "32": ["Proteína", "Repártela en 4 tomas de 25–30 g (desayuno, comida, merienda, cena)"], "33": ["Hidratación", "Unos 2–2,5 L al día más lo que sudes; orina de color claro como referencia"], "34": ["Energía", "Evita déficits calóricos durante el plan: rinde peor y aumenta el riesgo de lesión"], "35": ["Geles", "Pruébalos en las tiradas desde la semana 5; el día de carrera, la misma marca"], "36": ["Revisión", "Si notas un cansancio poco habitual, revisa ferritina y vitamina D"]}};
+const RACES = [["2027-02-14","Barcelona"],["2027-04-04","Madrid"],["2027-04-25","Rock 'n' Roll Madrid"]];
+const KEY = "entreno-hecho-v1";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2,"0");
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate()+n); return iso(d); };
+const fmtLong = s => parse(s).toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"});
+const kmTxt = x => String(Math.round(x*10)/10).replace(".",",");
+
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { saved = {}; }
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); return true; } catch (e) { return false; } };
+
+const plan = Object.entries(DATA.Plan).map(([k, r]) => ({
+  row:Number(k), week:Number(r[0]), date:String(r[1] ?? ""), day:r[2] ?? "", ses:String(r[3] ?? ""),
+  km: typeof r[4] === "number" ? r[4] : 0, pace:r[5] ?? "", sheetDone:r[6] === true, note:r[7] ?? ""
+})).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.date)).sort((a,b) => a.date < b.date ? -1 : 1);
+const isDone = s => s.date in saved ? saved[s.date] : s.sheetDone;
+
+function sections(rows){
+  const keys = Object.keys(rows).map(Number).sort((a,b)=>a-b), out = {};
+  let cur = null, header = null;
+  for (const k of keys){
+    const r = rows[k].map(x => x ?? ""), filled = r.filter(x => x !== "").length;
+    if (filled === 1 && r[0]) { cur = {title:String(r[0]), items:[]}; out[cur.title] = cur; header = null; continue; }
+    if (!cur) continue;
+    if (!header) { header = r; continue; }
+    if (filled) cur.items.push(r);
+  }
+  return out;
+}
+const gym = sections(DATA["Gimnasio"]), food = sections(DATA["Alimentación"]);
+const findSec = (secs, start) => Object.values(secs).find(s => s.title.startsWith(start));
+
+let sel = iso(new Date());
+if (plan.length && sel < plan[0].date) sel = plan[0].date;
+
+function kind(s){
+  if (s.km > 21) return ["Día de carrera","race"];
+  if (s.ses.toLowerCase().startsWith("descanso")) return ["Descanso","rest"];
+  if (s.km > 0) return ["Carrera",""];
+  return ["Clase",""];
+}
+function foodType(s){
+  if (s.km > 21) return null;
+  const t1 = plan.find(x => x.date === addDays(s.date,1)), t2 = plan.find(x => x.date === addDays(s.date,2));
+  if ((t1 && t1.km > 21) || (t2 && t2.km > 21)) return "Carga de hidratos";
+  if (s.ses.toLowerCase().startsWith("descanso")) return "Descanso";
+  if (s.day === "Martes" || s.day === "Jueves") return "Calidad + fuerza";
+  if (s.day === "Domingo" && s.km >= 12) return "Tirada larga";
+  return "Suave / clases";
+}
+function setDone(on){
+  $("done").classList.toggle("on", on);
+  $("doneIco").textContent = on ? "✓" : "○";
+  $("doneTxt").textContent = on ? "Hecho" : "Marcar como hecho";
+}
+
+function render(){
+  const s = plan.find(x => x.date === sel);
+  $("fecha").textContent = sel === iso(new Date()) ? "Hoy · " + fmtLong(sel) : fmtLong(sel);
+  $("dia").textContent = s ? s.day : parse(sel).toLocaleDateString("es-ES",{weekday:"long"});
+  const next = RACES.find(r => r[0] >= sel);
+  if (next){
+    const d = Math.round((parse(next[0]) - parse(sel)) / 864e5);
+    $("cuenta").innerHTML = d === 0 ? `<b>Hoy corres ${esc(next[1])}</b>` : `<b>${d} días</b> para ${esc(next[1])}`;
+  } else $("cuenta").textContent = "Temporada terminada. ¡Enhorabuena!";
+
+  if (!s){
+    $("tipo").textContent = "Fuera del plan"; $("tipo").className = "tag rest";
+    $("titulo").textContent = sel < (plan[0] ? plan[0].date : "") ? "El plan aún no ha empezado" : "No hay nada previsto para este día";
+    $("stats").innerHTML = ""; $("nota").textContent = ""; $("done").disabled = true;
+    $("fuerzaBlk").classList.add("hidden"); $("comidaBlk").classList.add("hidden");
+    renderWeek(null); return;
+  }
+  const [k, cls] = kind(s);
+  $("tipo").textContent = `${k} · semana ${s.week}`; $("tipo").className = "tag " + cls;
+  const parts = s.ses.split("→").map(x => x.trim()), main = parts[0], fz = parts[1] || "";
+  $("titulo").textContent = main;
+  $("stats").innerHTML = (s.km ? `<div><span class="big">${esc(kmTxt(s.km))}</span><span>km</span></div>` : "")
+    + (s.pace && s.pace !== "—" ? `<div><span class="big" style="font-size:${String(s.pace).length > 10 ? 24 : 40}px">${esc(s.pace)}</span><span>${s.km ? "ritmo (min/km)" : "intensidad"}</span></div>` : "");
+  $("nota").textContent = s.note || "";
+  setDone(isDone(s)); $("done").disabled = false;
+
+  const which = /Fuerza A/.test(fz) ? "Fuerza A" : /Fuerza B/.test(fz) ? "Fuerza B" : null;
+  const sec = which && findSec(gym, which);
+  if (sec){
+    $("fuerzaBlk").classList.remove("hidden");
+    $("fuerzaT").textContent = "Después: " + fz;
+    const extra = /mant/.test(fz) ? "Hoy: 2 series de cada ejercicio, carga moderada." : /ligera/.test(fz) ? "Hoy: solo 1–2 series de los ejercicios de core." : "";
+    $("fuerza").innerHTML = (extra ? `<div class="row"><small>${esc(extra)}</small></div>` : "")
+      + sec.items.map(r => `<div class="row"><b>${esc(r[0])}</b><em>${esc(r[1])}</em><small>${esc([r[2], r[3]].filter(Boolean).join(" · "))}</small></div>`).join("");
+  } else $("fuerzaBlk").classList.add("hidden");
+
+  const ft = foodType(s), tgt = findSec(food, "Objetivos"), pr = findSec(food, "Protocolo");
+  $("comidaBlk").classList.remove("hidden");
+  const t = ft && tgt && tgt.items.find(r => String(r[0]) === ft);
+  $("comida").innerHTML = t
+    ? `<div class="kpi wide"><span>Tipo de día</span><div class="big">${esc(t[0])}</div></div>
+       <div class="kpi"><span>Hidratos</span><div class="big" style="font-size:22px">${esc(t[2])}</div></div>
+       <div class="kpi"><span>Proteína</span><div class="big" style="font-size:22px">${esc(t[3])}</div></div>
+       <div class="kpi wide"><span>En el plato</span>${esc(t[4])}</div>`
+    : `<div class="kpi wide"><span>Hoy</span><div class="big">Protocolo de carrera</div></div>`;
+  const showProto = s.km > 21 || ft === "Carga de hidratos";
+  $("proto").classList.toggle("hidden", !(showProto && pr));
+  if (showProto && pr) $("proto").innerHTML = pr.items.map(r => `<div class="row"><b>${esc(r[0])}</b><small>${esc(r[1])}</small></div>`).join("");
+  renderWeek(s);
+}
+
+function renderWeek(s){
+  const w = s ? s.week : null, days = w ? plan.filter(x => x.week === w) : [];
+  $("semT").textContent = w ? `Semana ${w}` : "Semana";
+  $("week").innerHTML = days.map(x => {
+    const cls = kind(x)[1], d = isDone(x);
+    return `<button class="wd ${x.date===sel?"sel":""} ${d?"ok":""} ${cls==="race"?"race":""}" data-d="${esc(x.date)}" aria-label="${esc(x.day + ": " + x.ses)}">${esc(String(x.day).slice(0,3))}<strong>${esc(parse(x.date).getDate())}</strong><i>${d ? "✓" : x.km ? esc(kmTxt(x.km)) : cls==="rest" ? "—" : "•"}</i></button>`;
+  }).join("");
+  const plW = days.reduce((a,x)=>a+x.km,0), dnW = days.filter(isDone).reduce((a,x)=>a+x.km,0);
+  const plT = plan.reduce((a,x)=>a+x.km,0), dnT = plan.filter(isDone).reduce((a,x)=>a+x.km,0);
+  $("kmSem").textContent = w ? `${kmTxt(dnW)} / ${kmTxt(plW)}` : "—";
+  $("kmTot").textContent = `${kmTxt(dnT)} / ${kmTxt(plT)}`;
+  $("barSem").style.width = plW ? Math.min(100, dnW/plW*100) + "%" : "0";
+  $("barTot").style.width = plT ? Math.min(100, dnT/plT*100) + "%" : "0";
+}
+
+$("done").addEventListener("click", () => {
+  const s = plan.find(x => x.date === sel);
+  if (!s) return;
+  saved[s.date] = !isDone(s);
+  const ok = store();
+  $("msg").className = ok ? "" : "err";
+  $("msg").textContent = ok ? (saved[s.date] ? "Guardado en este móvil." : "Desmarcado.") : "Este navegador no deja guardar: la marca se perderá al cerrar.";
+  render();
+});
+$("refresh").addEventListener("click", async () => {
+  const list = plan.filter(isDone).map(x => `${x.date} · ${x.ses}`);
+  const txt = list.length ? "Sesiones hechas:\n" + list.join("\n") : "Aún no he marcado ninguna sesión.";
+  try { await navigator.clipboard.writeText(txt); $("msg").className = ""; $("msg").textContent = "Copiado. Pégalo en el chat con Claude para pasarlo a la hoja."; }
+  catch (e) { $("msg").className = "err"; $("msg").textContent = "No se ha podido copiar."; }
+});
+$("prev").addEventListener("click", () => { sel = addDays(sel,-1); render(); });
+$("next").addEventListener("click", () => { sel = addDays(sel,1); render(); });
+$("hoy").addEventListener("click", () => { sel = iso(new Date()); render(); });
+$("week").addEventListener("click", e => { const b = e.target.closest("[data-d]"); if (b){ sel = b.dataset.d; render(); } });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") render(); });
+addEventListener("keydown", e => { if (e.key === "ArrowLeft") $("prev").click(); if (e.key === "ArrowRight") $("next").click(); });
+render();
+}
+
+</script>
+</body>
+</html>
