@@ -23,6 +23,23 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 main{max-width:640px;margin:0 auto;padding:0 16px 32px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style>
+.ex summary{list-style:none;cursor:pointer}.ex summary::-webkit-details-marker{display:none}
+.ex summary b::after{content:" ▾";color:var(--mute);font-weight:400}.ex[open] summary b::after{content:" ▴"}
+.figs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;padding:4px 0 14px;border-bottom:1px solid var(--line)}
+.ex:last-child .figs{border-bottom:0}
+.figs figure{margin:0;background:var(--soft);border-radius:12px;padding:6px 6px 8px;text-align:center}
+.figs svg{width:100%;height:auto;display:block}
+.figs figcaption{font-size:13px;color:var(--mute);margin-top:2px}
+.arr{font-size:22px;color:var(--acc);font-weight:700}
+.figs line{stroke:var(--ink);stroke-width:5;stroke-linecap:round}
+.figs .far line{opacity:.4}
+.figs circle{fill:var(--ink)}
+.figs line.floor{stroke:var(--mute);stroke-width:1.5;opacity:.6}
+.figs line.band{stroke:var(--acc);stroke-width:3;stroke-dasharray:4 3}
+.figs .db{fill:var(--acc)}
+.figs .prop{fill:var(--mute);opacity:.35}
+</style>
 </head>
 <body>
 
@@ -172,6 +189,66 @@ function sections(rows){
 const gym = sections(DATA["Gimnasio"]), food = sections(DATA["Alimentación"]);
 const findSec = (secs, start) => Object.values(secs).find(s => s.title.startsWith(start));
 
+// Dibujos de ejercicios: figura de palitos vista de lado (mirando a la derecha), suelo en y=110.
+const DB = (x, y) => `<rect class="db" x="${x-8}" y="${y-3}" width="16" height="6" rx="2"/>`;
+const BENCH = (x1, x2, y) => `<rect class="prop" x="${x1}" y="${y}" width="${x2-x1}" height="${110-y}" rx="2"/>`;
+const BAND = (x1, y1, x2, y2) => `<line class="band" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+const L = (a, b, c) => a && b ? `<line class="${c||""}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>` : "";
+function fig(f, props){
+  const far = (f.k2 || f.e2) ? `<g class="far">${L(f.p, f.k2 || f.k1)}${L(f.k2 || f.k1, f.f2 || f.f1)}${L(f.f2, f.t2)}${L(f.n, f.e2)}${L(f.e2, f.a2)}</g>` : "";
+  return `<svg viewBox="0 0 120 120" aria-hidden="true"><line class="floor" x1="0" y1="110.5" x2="120" y2="110.5"/>${props || ""}${far}
+    <g class="body">${L(f.n, f.p)}${L(f.p, f.k1)}${L(f.k1, f.f1)}${L(f.f1, f.t1)}${L(f.n, f.e1)}${L(f.e1, f.a1)}<circle cx="${f.h[0]}" cy="${f.h[1]}" r="7"/></g>${f.extra || ""}</svg>`;
+}
+const EX = [
+  ["sentadilla goblet", ["Inicio","Abajo"],
+    [{h:[60,20],n:[60,31],p:[60,62],k1:[62,86],f1:[60,110],e1:[67,44],a1:[64,36],extra:DB(64,34)},
+     {h:[66,40],n:[60,50],p:[40,78],k1:[70,82],f1:[62,110],e1:[71,60],a1:[69,52],extra:DB(69,50)}]],
+  ["peso muerto", ["Inicio","Cadera atrás"],
+    [{h:[60,20],n:[60,31],p:[58,62],k1:[60,86],f1:[58,110],e1:[61,47],a1:[62,63],extra:DB(62,66)},
+     {h:[92,46],n:[82,52],p:[46,60],k1:[54,85],f1:[56,110],e1:[82,68],a1:[80,82],extra:DB(80,85)}]],
+  ["sentadilla búlgara", ["Inicio","Abajo"],
+    [{h:[58,18],n:[57,29],p:[54,60],k1:[76,84],f1:[78,110],k2:[42,86],f2:[28,84],e1:[56,46],a1:[58,62],extra:DB(58,65)},
+     {h:[59,36],n:[58,47],p:[52,78],k1:[80,90],f1:[78,110],k2:[42,104],f2:[28,84],e1:[57,64],a1:[58,80],extra:DB(58,83)}], BENCH(4,34,84)],
+  ["hip thrust", ["Abajo","Cadera arriba"],
+    [{h:[20,62],n:[30,72],p:[52,100],k1:[78,82],f1:[86,110],e1:[38,90],a1:[50,96],extra:DB(54,95)},
+     {h:[20,62],n:[30,72],p:[58,72],k1:[84,74],f1:[86,110],e1:[42,78],a1:[54,70],extra:DB(58,67)}], BENCH(2,30,78)],
+  ["gemelo de pie", ["Talón abajo","De puntillas"],
+    [{h:[58,14],n:[58,24],p:[58,54],k1:[58,78],f1:[55,100],t1:[68,96],e1:[60,38],a1:[62,54]},
+     {h:[60,6],n:[60,16],p:[60,46],k1:[60,70],f1:[62,88],t1:[69,96],e1:[62,30],a1:[64,46]}], BENCH(63,110,96)],
+  ["gemelo sentado", ["Talón abajo","Talón arriba"],
+    [{h:[34,22],n:[34,33],p:[34,72],k1:[70,72],f1:[70,104],t1:[82,108],e1:[46,58],a1:[64,68],extra:DB(68,68)},
+     {h:[34,22],n:[34,33],p:[34,72],k1:[70,64],f1:[72,96],t1:[82,108],e1:[46,54],a1:[64,60],extra:DB(68,60)}], BENCH(8,50,74)],
+  ["plancha frontal", ["Bien","Evita"],
+    [{h:[24,82],n:[32,88],p:[64,92],k1:[82,98],f1:[100,104],t1:[104,110],e1:[32,108],a1:[48,108]},
+     {h:[24,82],n:[32,88],p:[64,104],k1:[82,106],f1:[100,106],t1:[104,110],e1:[32,108],a1:[48,108]}]],
+  ["plancha lateral", ["Bien","Evita"],
+    [{h:[24,72],n:[30,80],p:[62,92],k1:[82,99],f1:[102,106],t1:[104,110],e1:[30,106],a1:[46,106]},
+     {h:[24,72],n:[30,80],p:[60,104],k1:[82,104],f1:[102,107],t1:[104,110],e1:[30,106],a1:[46,106]}]],
+  ["dead bug", ["Inicio","Brazo y pierna contrarios"],
+    [{h:[16,102],n:[26,102],p:[60,102],k1:[60,78],f1:[82,78],e1:[26,88],a1:[26,74]},
+     {h:[16,102],n:[26,102],p:[60,102],k1:[80,100],f1:[102,98],k2:[60,78],f2:[82,78],e1:[26,88],a1:[26,74],e2:[14,96],a2:[2,96]}]],
+  ["remo", ["Brazo estirado","Codo a la cadera"],
+    [{h:[88,56],n:[78,62],p:[44,62],k1:[42,86],f1:[40,110],k2:[58,80],f2:[74,80],e1:[76,76],a1:[74,90],e2:[84,72],a2:[86,80],extra:DB(74,92)},
+     {h:[88,56],n:[78,62],p:[44,62],k1:[42,86],f1:[40,110],k2:[58,80],f2:[74,80],e1:[60,54],a1:[66,68],e2:[84,72],a2:[86,80],extra:DB(66,70)}], BENCH(52,104,82)],
+  ["flexiones", ["Arriba","Abajo"],
+    [{h:[24,62],n:[32,68],p:[66,82],k1:[84,90],f1:[102,100],t1:[104,110],e1:[32,88],a1:[32,108]},
+     {h:[22,90],n:[32,96],p:[66,100],k1:[84,104],f1:[102,106],t1:[104,110],e1:[48,94],a1:[34,108]}]],
+  ["monster walk", ["Rodillas fuera","Paso lateral"],
+    [{h:[60,20],n:[60,31],p:[60,62],k1:[50,86],f1:[46,110],k2:[70,86],f2:[74,110],e1:[48,48],a1:[52,62],e2:[72,48],a2:[68,62],extra:BAND(50,86,70,86)},
+     {h:[56,20],n:[56,31],p:[56,62],k1:[42,86],f1:[32,110],k2:[68,86],f2:[74,110],e1:[44,48],a1:[48,62],e2:[68,48],a2:[64,62],extra:BAND(42,86,68,86)}]],
+  ["equilibrio", ["Inicio","Aguanta 30\""],
+    [{h:[60,20],n:[60,31],p:[60,62],k1:[60,86],f1:[60,110],e1:[50,46],a1:[56,62],e2:[70,46],a2:[64,62]},
+     {h:[60,20],n:[60,31],p:[60,62],k1:[60,86],f1:[60,110],k2:[76,70],f2:[72,94],e1:[46,40],a1:[34,46],e2:[74,40],a2:[86,46]}]]
+];
+function exRow(r, open){
+  const name = String(r[0]), m = EX.find(e => name.toLowerCase().startsWith(e[0]));
+  const tip = [r[2], r[3]].filter(Boolean).join(" · ");
+  if (!m) return `<div class="row"><b>${esc(name)}</b><em>${esc(r[1])}</em><small>${esc(tip)}</small></div>`;
+  const [, labels, frames, props] = m;
+  return `<details class="ex"${open ? " open" : ""}><summary class="row"><b>${esc(name)}</b><em>${esc(r[1])}</em><small>${esc(tip)}</small></summary>
+    <div class="figs"><figure>${fig(frames[0], props)}<figcaption>${esc(labels[0])}</figcaption></figure><span class="arr">→</span><figure>${fig(frames[1], props)}<figcaption>${esc(labels[1])}</figcaption></figure></div></details>`;
+}
+
 let sel = iso(new Date());
 if (plan.length && sel < plan[0].date) sel = plan[0].date;
 
@@ -229,7 +306,8 @@ function render(){
     $("fuerzaT").textContent = "Después: " + fz;
     const extra = /mant/.test(fz) ? "Hoy: 2 series de cada ejercicio, carga moderada." : /ligera/.test(fz) ? "Hoy: solo 1–2 series de los ejercicios de core." : "";
     $("fuerza").innerHTML = (extra ? `<div class="row"><small>${esc(extra)}</small></div>` : "")
-      + sec.items.map(r => `<div class="row"><b>${esc(r[0])}</b><em>${esc(r[1])}</em><small>${esc([r[2], r[3]].filter(Boolean).join(" · "))}</small></div>`).join("");
+      + `<div class="row"><small>Toca un ejercicio para ver cómo se hace.</small></div>`
+      + sec.items.map((r, i) => exRow(r, i === 0)).join("");
   } else $("fuerzaBlk").classList.add("hidden");
 
   const ft = foodType(s), tgt = findSec(food, "Objetivos"), pr = findSec(food, "Protocolo");
